@@ -7,6 +7,7 @@ library(rpart.plot)
 # STEP 1: Load and clean clinical health data
 # ------------------------------------------------------
 
+source(file.path("Eric", "01_load_and_clean.R"), local = TRUE, chdir = TRUE)
 
 
 # ------------------------------------------------------
