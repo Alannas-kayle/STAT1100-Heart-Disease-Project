@@ -1,0 +1,112 @@
+---
+title: "Predicting Heart Disease with a Decision Tree"
+subtitle: "STAT 1100 Group Project"
+author: "Anson Mo, Kuan Zhang, Eric Cao, Anthony Pham"
+output:
+  pdf_document: default
+  html_document: default
+---
+```{r setup, include = FALSE}
+knitr::opts_knit$set(root.dir = here::here())
+
+# load packages
+library(caret)
+library(rpart)
+library(rpart.plot)
+```
+
+# Team Roster & Repository Link
+| Name              | Student ID | GitHub Username                                                |
+|:------------------|:-----------|:---------------------------------------------------------------|
+| Anson Mo          | id here    | Alannas-kayle
+| Kuan Zhang        | id here    | lukeguapi
+| Eric Cao          | id here    | EricCao4220
+| Anthony Pham      |100447462   | windfails
+[Link to repository](https://github.com/Alannas-kayle/STAT1100-Heart-Disease-Project)
+
+# Introduction
+
+The goal of this project is to build and tune a decision tree that predicts
+whether a patient has heart disease.
+
+# Load and Clean Clinical Health Data
+
+The data is loaded and cleaned by `Eric/01_load_and_clean.R`.
+
+```{r load-and-clean}
+source(file.path("Eric", "01_load_and_clean.R"), local = TRUE, chdir = TRUE)
+```
+
+# Balanced 80/20 Data Partitioning
+
+The cleaned data is split 80/20 into training/test set.
+
+```{r}
+heart_data <- heart_cleaned
+
+set.seed(123)
+
+train_index <- createDataPartition(
+  heart_data$target,
+  p = 0.80,
+  list = FALSE
+)
+
+train_data <- heart_data[train_index, ]
+test_data <- heart_data[-train_index, ]
+
+# Check dataset sizes
+print(nrow(train_data))
+print(nrow(test_data))
+
+# Check class counts
+print(table(train_data$target))
+print(table(test_data$target))
+```
+
+# 10-Fold Cross Validation for Tuning CP
+
+The complexity parameter (CP) is tuned with 10-fold cross-validation on the
+training set.
+
+```{r}
+cv_settings <- trainControl(
+  method="cv",
+  number=10
+)
+
+set.seed(523)
+
+tuned_tree <- train(
+  target ~ .,
+  data = train_data,
+  method ="rpart",
+  trControl = cv_settings,
+  tuneLength = 10
+)
+
+print(tuned_tree$bestTune)
+print(tuned_tree$results)
+
+plot(
+  tuned_tree,
+  main ="Cross-Validation Accuracy vs. Complexity Parameter(CP)"
+)
+```
+
+# Unseen Predictions and Matrix Table Evaluation
+
+The decision tree is evaluated on the test set.
+
+```{r}
+predictions <- predict(tuned_tree, newdata = test_data)
+
+confusion_table <- table(Actual = test_data$target, Predicted = predictions)
+
+correct_counts <- sum(diag(confusion_table))
+
+total_counts <- sum(confusion_table)
+test_accuracy <- correct_counts/total_counts
+
+cat("\nFinal Calculated Test Accuracy Rate:",round(test_accuracy*100, 2), "%\n")
+```
