@@ -1,27 +1,30 @@
 ---
 title: "Predicting Heart Disease with a Decision Tree"
-subtitle: "STAT 1100 Group Project"
 author: "Anson Mo, Kuan Zhang, Eric Cao, Anthony Pham"
+subtitle: STAT 1100 Group Project
 output:
-  pdf_document: default
+  word_document: default
   html_document: default
+  pdf_document: default
 ---
 ```{r setup, include = FALSE}
-knitr::opts_knit$set(root.dir = here::here())
-
 # load packages
+library(knitr)
 library(caret)
 library(rpart)
 library(rpart.plot)
+knitr::opts_knit$set(root.dir = here::here())
+
+
 ```
 
 # Team Roster & Repository Link
 | Name              | Student ID | GitHub Username                                                |
 |:------------------|:-----------|:---------------------------------------------------------------|
-| Anson Mo          | id here    | Alannas-kayle
-| Kuan Zhang        | id here    | lukeguapi
-| Eric Cao          | id here    | EricCao4220
-| Anthony Pham      |100447462   | windfails
+| Anson Mo          | 100460676    | Alannas-kayle
+| Kuan Zhang        | 100383075    | lukeguapi
+| Eric Cao          | 100429228    | EricCao4220
+| Anthony Pham      | 100447462    | windfails
 [Link to repository](https://github.com/Alannas-kayle/STAT1100-Heart-Disease-Project)
 
 # Introduction
@@ -34,7 +37,52 @@ whether a patient has heart disease.
 The data is loaded and cleaned by `Eric/01_load_and_clean.R`.
 
 ```{r load-and-clean}
-source(file.path("Eric", "01_load_and_clean.R"), local = TRUE, chdir = TRUE)
+target_codes <- c("0", "1")
+target_labels <- c("No_Disease", "Disease")
+
+heart_original <- read.csv(
+  "script/heart_original.csv",
+  check.names = FALSE,
+  na.strings = c("", "NA")
+)
+
+if (sum(names(heart_original) == "target") != 1L) {
+  stop("Expected exactly one target column.")
+}
+
+str(heart_original)
+
+observed_codes <- na.omit(heart_original$target)
+if (any(!observed_codes %in% target_codes)) {
+  stop("The target column must contain only 0, 1, or missing values.")
+}
+
+heart_cleaned <- heart_original |>
+  dplyr::distinct() |>
+  dplyr::mutate(target = factor(target, levels = target_codes, labels = target_labels))
+
+write.csv(heart_cleaned, "heart_cleaned.csv", row.names = FALSE, na = "")
+
+original_target <- factor(
+  heart_original$target,
+  levels = target_codes,
+  labels = target_labels
+)
+
+print(rbind(
+  Original = c(
+    Rows = nrow(heart_original),
+    Missing_Values = sum(is.na(heart_original)),
+    table(original_target)
+  ),
+  Cleaned = c(
+    Rows = nrow(heart_cleaned),
+    Missing_Values = sum(is.na(heart_cleaned)),
+    table(heart_cleaned$target)
+  )
+))
+cat("Duplicate rows removed:", nrow(heart_original) - nrow(heart_cleaned), "\n")
+
 ```
 
 # Balanced 80/20 Data Partitioning
@@ -91,6 +139,10 @@ print(tuned_tree$results)
 plot(
   tuned_tree,
   main ="Cross-Validation Accuracy vs. Complexity Parameter(CP)"
+)
+rpart.plot(
+  tuned_tree$finalModel,
+  main = "Final Tuned Decision Tree"
 )
 ```
 
