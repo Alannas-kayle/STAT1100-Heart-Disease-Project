@@ -35,6 +35,10 @@ print(nrow(test_data))
 print(table(train_data$target))
 print(table(test_data$target))
 
+# Export training and test datasets
+write.csv(train_data, "Eric/train_data.csv", row.names = FALSE)
+write.csv(test_data, "Eric/test_data.csv", row.names = FALSE)
+
 
 # ------------------------------------------------------
 # STEP 3: 10-fold cross validation for tuning CP
