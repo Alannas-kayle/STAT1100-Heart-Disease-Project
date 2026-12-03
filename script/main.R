@@ -2,6 +2,7 @@
 library(caret)
 library(rpart)
 library(rpart.plot)
+library(here)
 
 # ------------------------------------------------------
 # STEP 1: Load and clean clinical health data
@@ -16,7 +17,7 @@ target_codes <- c("0", "1")
 target_labels <- c("No_Disease", "Disease")
 
 heart_original <- read.csv(
-  "script/heart_original.csv",
+  here("data","heart_original.csv"),
   check.names = FALSE,
   na.strings = c("", "NA")
 )
@@ -36,7 +37,7 @@ heart_cleaned <- heart_original |>
   dplyr::distinct() |>
   dplyr::mutate(target = factor(target, levels = target_codes, labels = target_labels))
 
-write.csv(heart_cleaned, "heart_cleaned.csv", row.names = FALSE, na = "")
+write.csv(heart_cleaned, here("output","heart_cleaned.csv"), row.names = FALSE, na = "")
 
 original_target <- factor(
   heart_original$target,
@@ -86,8 +87,8 @@ print(table(train_data$target))
 print(table(test_data$target))
 
 # Export training and test datasets
-write.csv(train_data, "Eric/train_data.csv", row.names = FALSE)
-write.csv(test_data, "Eric/test_data.csv", row.names = FALSE)
+write.csv(train_data, here("output","train_data.csv"), row.names = FALSE)
+write.csv(test_data, here("output","test_data.csv"), row.names = FALSE)
 
 
 
@@ -130,10 +131,20 @@ rpart.plot(
 predictions <- predict(tuned_tree, newdata = test_data)
 
 confusion_table <- table(Actual = test_data$target, Predicted = predictions)
+print(confusion_table)
+
 
 correct_counts <- sum(diag(confusion_table))
-
 total_counts <- sum(confusion_table)
+TN <- confusion_table["No_Disease","No_Disease"]
+FP <- confusion_table["No_Disease","Disease"]
+TP <- confusion_table["Disease","Disease"]
+FN <- confusion_table["Disease","No_Disease"]
+
 test_accuracy <- correct_counts/total_counts
+test_sensitivity <- TP/(TP+FN)
+test_specificity <- TN/(TN+FP)
 
 cat("\nFinal Calculated Test Accuracy Rate:",round(test_accuracy*100, 2), "%\n")
+cat("\nFinal Calculated Test Sensitivity Rate:",round(test_sensitivity*100, 2), "%\n")
+cat("\nFinal Calculated Test Specificity Rate:",round(test_specificity*100, 2), "%\n")
